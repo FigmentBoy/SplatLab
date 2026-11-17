@@ -42,3 +42,7 @@ desktop.ini
 # Runtime files
 imgui.ini
 *.log
+
+# Presentation notes
+/midpoint.md
+demo

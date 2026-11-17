@@ -14,6 +14,7 @@ class Camera;
 class CameraController;
 class CameraSet;
 class CamerasPanel;
+class PropertiesPanel;
 class FileMenu;
 class ModelMenu;
 class TrainPanel;
@@ -88,6 +89,7 @@ private:
     FileMenu* m_fileMenu = nullptr;         // owned by m_gui
     ModelMenu* m_modelMenu = nullptr;       // owned by m_gui
     TrainPanel* m_trainPanel = nullptr;     // owned by m_gui
+    PropertiesPanel* m_propertiesPanel = nullptr; // owned by m_gui
 
     std::unique_ptr<TrainingSession> m_training;
     std::string m_trainingCameras; // cameras.json of the run, until loaded
@@ -110,6 +112,8 @@ private:
     // (keeps the GPU free for the trainer, and saves power).
     uint64_t m_sceneVersion = 0;
     uint64_t m_renderedVersion = ~0ull;
+    uint64_t m_settingsVersion = 0; // bumped when the Properties panel edits m_settings
+    uint64_t m_renderedSettings = ~0ull;
     glm::mat4 m_renderedView{0.0f};
     glm::vec2 m_renderedFocal{0.0f};
     VkExtent2D m_renderedExtent{0, 0};

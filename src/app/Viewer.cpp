@@ -4,6 +4,7 @@
 #include "app/Options.hpp"
 #include "app/Window.hpp"
 #include "gui/CamerasPanel.hpp"
+#include "gui/PropertiesPanel.hpp"
 #include "gui/ExitMenu.hpp"
 #include "gui/FileMenu.hpp"
 #include "gui/Gui.hpp"
@@ -107,6 +108,12 @@ bool Viewer::init(const Options& options, std::unique_ptr<CameraSet> cameras) {
     m_settings.scaleModifier = options.scaleModifier;
     m_settings.tightTiles = !options.referenceBinning;
 
+    // Created after m_settings is filled in, so "Reset" restores the command-line values.
+    auto propertiesPanel = PropertiesPanel::create(m_settings, [this] { ++m_settingsVersion; });
+    if (!propertiesPanel) return false;
+    m_propertiesPanel = propertiesPanel.get();
+    m_gui->addModule(std::move(propertiesPanel));
+
     m_presentCmd = m_ctx->allocateCommandBuffer();
     VkFenceCreateInfo fci{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
     VkSemaphoreCreateInfo sci{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
@@ -158,6 +165,7 @@ Viewer::~Viewer() {
 bool Viewer::setScene(std::unique_ptr<GaussianCloud> cloud) {
     if (!m_renderer->setScene(*cloud)) return false;
     m_cloud = std::move(cloud);
+    m_propertiesPanel->setSceneShDegree(static_cast<int>(m_cloud->shDegree));
     ++m_sceneVersion;
     return true;
 }
@@ -429,11 +437,12 @@ bool Viewer::drawFrame() {
     VkExtent2D extent = m_swapchain->extent();
     m_hasImage = false;
     if (m_cloud) {
-        // Re-render only when the view, the window size or the scene changed.
+        // Re-render only when the view, the window size, the settings or the scene changed.
         glm::mat4 view = m_camera->worldMatrix();
         CameraIntrinsics k = m_camera->intrinsics(extent.width, extent.height);
         glm::vec2 focal(k.fx, k.fy);
-        bool unchanged = m_renderedVersion == m_sceneVersion && m_renderedView == view &&
+        bool unchanged = m_renderedVersion == m_sceneVersion && m_renderedSettings == m_settingsVersion &&
+                         m_renderedView == view &&
                          m_renderedFocal == focal && m_renderedExtent.width == extent.width &&
                          m_renderedExtent.height == extent.height;
         if (!unchanged) {
@@ -441,6 +450,7 @@ bool Viewer::drawFrame() {
                 return false;
             }
             m_renderedVersion = m_sceneVersion;
+            m_renderedSettings = m_settingsVersion;
             m_renderedView = view;
             m_renderedFocal = focal;
             m_renderedExtent = extent;
