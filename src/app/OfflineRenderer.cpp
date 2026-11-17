@@ -137,13 +137,13 @@ bool OfflineRenderer::run() {
         double ms = median.first;
         totalMs += ms;
         if (opt.profile) {
-            for (const auto& [label, stageMs] : median.second) {
+            for (const auto& stage : median.second) {
                 auto it = std::find_if(stageTotals.begin(), stageTotals.end(),
-                                       [&](const auto& e) { return e.first == label; });
+                                       [&](const auto& e) { return e.first == stage.first; });
                 if (it == stageTotals.end()) {
-                    stageTotals.emplace_back(label, stageMs);
+                    stageTotals.emplace_back(stage.first, stage.second);
                 } else {
-                    it->second += stageMs;
+                    it->second += stage.second;
                 }
             }
         }
